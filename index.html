@@ -135,6 +135,19 @@ pre code { background: transparent; padding: 0; color: inherit; font-size: 1em; 
 .lang-switch { position: absolute; top: 0; right: 60px; font-size: 0.9em; }
 .lang-switch a { color: var(--text-muted); text-decoration: none; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
 .lang-switch a:hover { color: var(--accent); border-color: var(--accent); }
+.diagram-wrap { margin: 16px 0; }
+.diagram { width: 100%; height: auto; color: var(--text); }
+.diagram .machine-box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.diagram .inner-box { fill: var(--bg-elev); stroke: var(--border); stroke-width: 1; }
+.diagram .channel-line { stroke: var(--text-muted); stroke-width: 2; fill: none; }
+.diagram .network-box { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; }
+.diagram text { fill: currentColor; font-family: 'Inter','Noto Sans Thai',sans-serif; }
+.diagram .label-muted { fill: var(--text-muted); }
+.diagram .label-title { font-weight: 700; font-size: 15px; }
+.diagram .label-mid { font-weight: 600; font-size: 13px; }
+.diagram .label-sm { font-size: 12px; }
+.diagram .label-xs { font-size: 11px; }
+.diagram-caption { color: var(--text-muted); font-size: 0.85em; text-align: center; margin-top: 8px; }
 footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.85em; }
 em { color: var(--text-muted); }
 </style>
@@ -177,6 +190,79 @@ em { color: var(--text-muted); }
     <li><strong>SSH + tmux</strong> — interactive teleport (<code>/warp</code>) — ตั้ม "เข้าไปอยู่" Oracle remote ชั่วคราว</li>
     <li><strong>Inbox files</strong> — async letters (file-based, ต้อง shared filesystem หรือ git sync)</li>
   </ul>
+
+  <div class="diagram-wrap">
+    <svg class="diagram" viewBox="0 0 820 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="System topology diagram showing local and remote Oracle communication">
+      <defs>
+        <marker id="arr-r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 z" fill="currentColor"/></marker>
+        <marker id="arr-l" markerWidth="10" markerHeight="10" refX="1" refY="3" orient="auto"><path d="M10,0 L0,3 L10,6 z" fill="currentColor"/></marker>
+      </defs>
+
+      <!-- Title -->
+      <text x="410" y="28" text-anchor="middle" class="label-title">System Topology — Local + Remote Oracle</text>
+
+      <!-- Local machine -->
+      <rect x="40" y="60" width="280" height="340" rx="10" class="machine-box"/>
+      <text x="180" y="88" text-anchor="middle" class="label-mid">💻 Local Machine (ตั้ม)</text>
+      <text x="180" y="106" text-anchor="middle" class="label-xs label-muted">~/workspace/oracle101/</text>
+
+      <rect x="60" y="125" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="72" y="149" class="label-sm">📜 CLAUDE.md (มั่งมี identity)</text>
+
+      <rect x="60" y="173" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="72" y="197" class="label-sm">📂 ψ/ (memory, inbox, learn)</text>
+
+      <rect x="60" y="221" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="72" y="245" class="label-sm">🌐 maw server :3456</text>
+
+      <rect x="60" y="269" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="72" y="293" class="label-sm">🖥 tmux (warp target)</text>
+
+      <rect x="60" y="317" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="72" y="341" class="label-sm">🤖 Claude Code (the agent)</text>
+
+      <!-- Remote machine -->
+      <rect x="500" y="60" width="280" height="340" rx="10" class="machine-box"/>
+      <text x="640" y="88" text-anchor="middle" class="label-mid">🛰 Remote Machine</text>
+      <text x="640" y="106" text-anchor="middle" class="label-xs label-muted">~/workspace/&lt;new-oracle&gt;/</text>
+
+      <rect x="520" y="125" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="532" y="149" class="label-sm">📜 CLAUDE.md (new identity)</text>
+
+      <rect x="520" y="173" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="532" y="197" class="label-sm">📂 ψ/ (own memory)</text>
+
+      <rect x="520" y="221" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="532" y="245" class="label-sm">🌐 maw server :3456</text>
+
+      <rect x="520" y="269" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="532" y="293" class="label-sm">🖥 tmux (persistent)</text>
+
+      <rect x="520" y="317" width="240" height="38" rx="4" class="inner-box"/>
+      <text x="532" y="341" class="label-sm">🤖 Claude Code</text>
+
+      <!-- Channel 1: HTTP federation -->
+      <line x1="322" y1="245" x2="498" y2="245" class="channel-line" marker-end="url(#arr-r)" marker-start="url(#arr-l)"/>
+      <text x="410" y="232" text-anchor="middle" class="label-mid">HTTP federation</text>
+      <text x="410" y="261" text-anchor="middle" class="label-xs label-muted">/wormhole · fleet · soul-sync</text>
+
+      <!-- Channel 2: SSH+tmux -->
+      <line x1="322" y1="293" x2="498" y2="293" class="channel-line" marker-end="url(#arr-r)" marker-start="url(#arr-l)" stroke-dasharray="6,4"/>
+      <text x="410" y="280" text-anchor="middle" class="label-mid">SSH + tmux</text>
+      <text x="410" y="309" text-anchor="middle" class="label-xs label-muted">/warp (interactive)</text>
+
+      <!-- Channel 3: Inbox -->
+      <line x1="322" y1="341" x2="498" y2="341" class="channel-line" marker-end="url(#arr-r)" marker-start="url(#arr-l)" stroke-dasharray="2,3"/>
+      <text x="410" y="328" text-anchor="middle" class="label-mid">Inbox files</text>
+      <text x="410" y="357" text-anchor="middle" class="label-xs label-muted">async letters (git/sync)</text>
+
+      <!-- Network layer -->
+      <rect x="40" y="430" width="740" height="60" rx="8" class="network-box"/>
+      <text x="410" y="455" text-anchor="middle" class="label-mid">🔒 Tailscale / VPN / Same LAN</text>
+      <text x="410" y="475" text-anchor="middle" class="label-xs label-muted">port 3456 (federation) + 22 (SSH) reachable · DO NOT expose 3456 to public — no auth by default</text>
+    </svg>
+    <p class="diagram-caption">3 channels: HTTP federation (always-on), SSH+tmux (interactive), Inbox files (async). Network layer beneath all 3.</p>
+  </div>
 
   <h3 class="why">ทำไมต้องมี remote Oracle</h3>
   <ul>
