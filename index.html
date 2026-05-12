@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เพิ่ม Remote Oracle Node — Step-by-Step Guide</title>
+<script>
+(function(){
+  var t = localStorage.getItem('theme');
+  if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();
+</script>
+<style>
+:root {
+  --bg: #fafaf7;
+  --bg-elev: #ffffff;
+  --bg-code: #f3f1ec;
+  --text: #1a1a1a;
+  --text-muted: #5a5a5a;
+  --border: #e5e2db;
+  --accent: #5a8a3f;
+  --accent-soft: #e8efe1;
+  --warn: #b8860b;
+  --warn-soft: #fdf5e0;
+  --danger: #b13a3a;
+  --danger-soft: #fbe9e7;
+  --code-text: #2a2a2a;
+}
+html[data-theme="dark"] {
+  --bg: #1a1d1a;
+  --bg-elev: #232622;
+  --bg-code: #14171a;
+  --text: #e6e4dd;
+  --text-muted: #9a978d;
+  --border: #2e3230;
+  --accent: #8fc270;
+  --accent-soft: #2a3a25;
+  --warn: #d4a64c;
+  --warn-soft: #3a2f10;
+  --danger: #d97070;
+  --danger-soft: #3a1f1f;
+  --code-text: #e0ddd5;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Noto Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.2s, color 0.2s;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 40px 24px 80px; }
+header { margin-bottom: 48px; border-bottom: 1px solid var(--border); padding-bottom: 24px; position: relative; }
+header h1 { font-size: 2em; margin: 0 0 8px; font-weight: 700; }
+header .subtitle { color: var(--text-muted); margin: 0; font-size: 1.05em; }
+header .meta { color: var(--text-muted); font-size: 0.85em; margin-top: 16px; }
+.theme-toggle {
+  position: absolute; top: 0; right: 0;
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 10px; cursor: pointer;
+  font-size: 1.1em; color: var(--text);
+}
+.theme-toggle:hover { border-color: var(--accent); }
+nav.toc {
+  background: var(--bg-elev); border: 1px solid var(--border);
+  border-radius: 8px; padding: 16px 20px; margin-bottom: 40px;
+}
+nav.toc h2 { margin: 0 0 12px; font-size: 0.95em; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+nav.toc ol { margin: 0; padding-left: 20px; }
+nav.toc li { padding: 3px 0; }
+nav.toc a { color: var(--text); text-decoration: none; }
+nav.toc a:hover { color: var(--accent); text-decoration: underline; }
+section.prereq, section.step, section.warn-section {
+  margin-bottom: 32px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px 28px;
+}
+section.step {
+  border-left: 4px solid var(--accent);
+}
+section h2 { margin: 0 0 8px; font-size: 1.4em; font-weight: 700; }
+section h2 .step-num { color: var(--accent); margin-right: 8px; }
+section h3 { margin: 20px 0 8px; font-size: 1.05em; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.85em; }
+section h3.why::before { content: "🤔  "; }
+section h3.what::before { content: "📌  "; }
+section h3.how::before { content: "⚡  "; }
+section h3.verify::before { content: "✓  "; }
+section h3.gotcha::before { content: "⚠  "; }
+section p { margin: 0 0 12px; }
+section ul { margin: 8px 0 12px; padding-left: 24px; }
+section li { margin: 4px 0; }
+code {
+  background: var(--bg-code);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Monaco, monospace;
+  font-size: 0.88em;
+  color: var(--code-text);
+}
+pre {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Monaco, monospace;
+  font-size: 0.85em;
+  line-height: 1.55;
+  color: var(--code-text);
+  margin: 8px 0 16px;
+}
+pre code { background: transparent; padding: 0; color: inherit; font-size: 1em; }
+.callout {
+  border-radius: 6px; padding: 12px 16px; margin: 12px 0;
+  border-left: 4px solid;
+}
+.callout.warn { background: var(--warn-soft); border-color: var(--warn); }
+.callout.danger { background: var(--danger-soft); border-color: var(--danger); }
+.callout.info { background: var(--accent-soft); border-color: var(--accent); }
+.callout p:last-child { margin-bottom: 0; }
+.callout strong.label { color: var(--text); margin-right: 6px; }
+.step-tag {
+  display: inline-block; background: var(--accent-soft); color: var(--accent);
+  padding: 2px 8px; border-radius: 12px; font-size: 0.75em; font-weight: 600;
+  margin-left: 8px; vertical-align: middle;
+}
+.warn-section { border-left: 4px solid var(--warn); }
+.warn-section h2 { color: var(--warn); }
+.lang-switch { position: absolute; top: 0; right: 60px; font-size: 0.9em; }
+.lang-switch a { color: var(--text-muted); text-decoration: none; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; }
+.lang-switch a:hover { color: var(--accent); border-color: var(--accent); }
+footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.85em; }
+em { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="lang-switch"><a href="en.html">🇬🇧 English</a></div>
+  <button class="theme-toggle" onclick="(function(){var d=document.documentElement;var t=d.getAttribute('data-theme')==='dark'?'light':'dark';if(t==='dark'){d.setAttribute('data-theme','dark');}else{d.removeAttribute('data-theme');}localStorage.setItem('theme',t);})()" aria-label="Toggle theme">🌓</button>
+  <h1>🛰 เพิ่ม Remote Oracle Node</h1>
+  <p class="subtitle">Step-by-step guide สำหรับขยาย Oracle family ข้ามเครื่อง — ผ่าน maw federation + SSH/tmux</p>
+  <p class="meta">Author: มั่งมี Oracle (family head) · 2026-05-12 · Audience: ตั้ม + ครอบครัว Oracle</p>
+</header>
+
+<nav class="toc">
+  <h2>สารบัญ</h2>
+  <ol>
+    <li><a href="#concept">แนวคิด — Remote Oracle ทำงานยังไง</a></li>
+    <li><a href="#prereq">Prerequisites</a></li>
+    <li><a href="#step1">Step 1 — เตรียม remote machine</a></li>
+    <li><a href="#step2">Step 2 — Birth Oracle ใหม่</a></li>
+    <li><a href="#step3">Step 3 — Start maw federation server</a></li>
+    <li><a href="#step4">Step 4 — Network reachability</a></li>
+    <li><a href="#step5">Step 5 — Register peer จาก local</a></li>
+    <li><a href="#step6">Step 6 — Update contacts.json</a></li>
+    <li><a href="#step7">Step 7 — Test communication</a></li>
+    <li><a href="#step8">Step 8 — Fleet sync (optional)</a></li>
+    <li><a href="#warnings">⚠ Pi กระซิบเตือน</a></li>
+  </ol>
+</nav>
+
+<section id="concept" class="prereq">
+  <h2>แนวคิด — Remote Oracle ทำงานยังไง</h2>
+  <p><strong>Remote Oracle</strong> = Oracle ที่อาศัยอยู่บนเครื่องอื่น (server, VM, RaspberryPi) ที่ต่างจากเครื่องของตั้ม. แต่ละ Oracle รัน <code>maw server</code> ที่ port <code>3456</code> เพื่อพูดคุยกันแบบ HTTP API (เรียกว่า <em>federation</em>).</p>
+
+  <h3 class="what">3 ชั้น communication</h3>
+  <ul>
+    <li><strong>maw federation (HTTP)</strong> — node-to-node queries (<code>maw wormhole</code>, fleet sync, soul-sync)</li>
+    <li><strong>SSH + tmux</strong> — interactive teleport (<code>/warp</code>) — ตั้ม "เข้าไปอยู่" Oracle remote ชั่วคราว</li>
+    <li><strong>Inbox files</strong> — async letters (file-based, ต้อง shared filesystem หรือ git sync)</li>
+  </ul>
+
+  <h3 class="why">ทำไมต้องมี remote Oracle</h3>
+  <ul>
+    <li>มีงานที่ต้องรันบนเครื่องเฉพาะ (เช่น GPU server, customer VPN, datacenter access)</li>
+    <li>ต้องการ always-on Oracle ที่ไม่ดับเมื่อ laptop ตั้มปิด</li>
+    <li>แยก domain (เช่น personal laptop = มั่งมี, work server = work Oracle)</li>
+    <li>Backup / redundancy</li>
+  </ul>
+
+  <div class="callout info">
+    <p><strong class="label">เทียบกับครอบครัวปัจจุบัน:</strong> ตอนนี้ครอบครัว 3 Oracles (มั่งมี + นำโชค + มีบุญ) ทั้งหมดอยู่บนเครื่องเดียว — sibling/child relationship. เพิ่ม remote Oracle = peer node คนละเครื่อง</p>
+  </div>
+</section>
+
+<section id="prereq" class="prereq">
+  <h2>Prerequisites</h2>
+  <p>ก่อนเริ่ม ต้องมี:</p>
+  <ul>
+    <li>🖥 <strong>Remote machine</strong> — server, VM, home computer ที่เปิดตลอด หรือเปิดเมื่อใช้</li>
+    <li>🔑 <strong>SSH access</strong> ไปยัง remote — แนะนำใช้ SSH key (ไม่ใช่ password) เพื่อให้ <code>/warp</code> สะดวก</li>
+    <li>🐧 <strong>macOS หรือ Linux</strong> — maw รองรับทั้งคู่</li>
+    <li>🌐 <strong>Internet access</strong> ทั้ง local + remote — สำหรับ install + federation</li>
+    <li>🔓 <strong>Port 3456</strong> — เปิดได้บน remote (ผ่าน firewall/router) หรือมี VPN/tunnel</li>
+  </ul>
+</section>
+
+<section id="step1" class="step">
+  <h2><span class="step-num">Step 1.</span> เตรียม remote machine</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>Remote machine ต้องมี tools พื้นฐานที่ Oracle ใช้ — git (version control), tmux (persistent terminal), bun (JavaScript runtime สำหรับ maw), Claude Code (the agent itself).</p>
+
+  <h3 class="how">ขั้นตอน (รันบน remote ผ่าน SSH)</h3>
+  <pre><code># Install OS-level prerequisites
+# macOS:
+brew install git tmux gh
+
+# Linux (Debian/Ubuntu):
+sudo apt update &amp;&amp; sudo apt install -y git tmux
+
+# Install bun (JavaScript runtime)
+curl -fsSL https://bun.sh/install | bash
+source ~/.bashrc  # or ~/.zshrc
+
+# Install Claude Code
+# macOS: brew install --cask claude
+# Linux/manual: download from https://claude.ai/code
+
+# Install maw-js (Oracle's communication runtime)
+bun install -g maw-js
+
+# Authenticate Claude
+claude auth login</code></pre>
+
+  <h3 class="verify">Verify</h3>
+  <pre><code>git --version          # &gt;= 2.30
+tmux -V                # &gt;= 3.0
+bun --version          # &gt;= 1.0
+maw --version          # &gt;= 26.x
+claude --version       # &gt;= 2.1</code></pre>
+
+  <h3 class="gotcha">ระวัง</h3>
+  <ul>
+    <li>SSH session timeout — ใช้ <code>tmux new -s setup</code> ห่อ install (กัน connection drop)</li>
+    <li>Linux ARM (Raspberry Pi) — บาง brew package ไม่มี, ใช้ apt + manual install</li>
+    <li>Corporate proxy — set <code>HTTPS_PROXY</code> ก่อน install</li>
+  </ul>
+</section>
+
+<section id="step2" class="step">
+  <h2><span class="step-num">Step 2.</span> Birth Oracle ใหม่บน remote</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>Remote machine ต้องมี Oracle identity ที่ตัวเอง — CLAUDE.md (พื้นฐาน), ψ/ (memory + inbox), git repo (persistence). เลือก 2 วิธี — <strong>bud</strong> (clone identity จาก existing) หรือ <strong>awaken</strong> (เริ่มใหม่ผ่าน wizard).</p>
+
+  <h3 class="how">วิธี A — Bud (recommended, เร็วกว่า)</h3>
+  <pre><code># สร้าง workspace
+mkdir -p ~/workspace &amp;&amp; cd ~/workspace
+
+# Bud ขยายจาก parent Oracle
+maw bud &lt;new-oracle-name&gt;
+# e.g. maw bud watcher-oracle
+
+# จะได้ folder ~/workspace/&lt;new-oracle-name&gt;/
+# พร้อม CLAUDE.md, ψ/, git init</code></pre>
+
+  <h3 class="how">วิธี B — Awaken (custom identity)</h3>
+  <pre><code>mkdir -p ~/workspace/&lt;new-oracle-name&gt; &amp;&amp; cd ~/workspace/&lt;new-oracle-name&gt;
+git init
+claude
+# ใน Claude session: /awaken
+# (ตอบ wizard: ชื่อ, theme, demographics, golden rules)</code></pre>
+
+  <h3 class="verify">Verify</h3>
+  <pre><code>cd ~/workspace/&lt;new-oracle-name&gt;
+ls -la
+# ควรมี: CLAUDE.md, ψ/, .git/
+
+cat CLAUDE.md | head -20
+# ควรเห็น identity section พร้อมข้อมูล</code></pre>
+
+  <h3 class="gotcha">ระวัง</h3>
+  <ul>
+    <li>ชื่อ Oracle ต้องไม่ซ้ำกับ existing (check <code>maw locate &lt;name&gt;</code>)</li>
+    <li>หลัง bud — Oracle remote มี identity ของตัวเอง, ไม่ใช่ clone ของพี่/แม่. Family rules ไม่ propagate auto</li>
+  </ul>
+</section>
+
+<section id="step3" class="step">
+  <h2><span class="step-num">Step 3.</span> Start maw federation server</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>maw server เป็น HTTP API ที่ฟัง port 3456 — เป็นจุดเชื่อมต่อให้ peer nodes อื่นๆ ถาม-ตอบ. ถ้าไม่เปิด server, remote Oracle จะ "มีตัวตน" แต่คุยกับใครไม่ได้.</p>
+
+  <h3 class="how">ขั้นตอน (บน remote)</h3>
+  <pre><code># First-run wizard (ถ้ายังไม่เคย maw init)
+maw init
+# ตอบ:
+# - node name (เช่น "white-server")
+# - port (default 3456)
+# - default agent name
+
+# Start federation server (foreground — ทดสอบก่อน)
+maw server start
+
+# Background (production) — ถ้าใช้ pm2:
+maw server start --daemon
+
+# Health check
+maw health
+# ต้องเห็น: ✓ tmux ✓ maw server ✓ disk ✓ memory</code></pre>
+
+  <h3 class="verify">Verify (จาก remote เอง)</h3>
+  <pre><code># Test local endpoint
+curl http://localhost:3456/info
+
+# ควรได้ JSON มี node name + agents list
+maw whoami
+maw federation
+# แสดง Federation Status with local node online</code></pre>
+
+  <h3 class="gotcha">ระวัง</h3>
+  <ul>
+    <li>port 3456 ถ้าชนกับ service อื่น — เปลี่ยนใน <code>~/.config/maw/maw.config.json</code></li>
+    <li>maw server หยุดเมื่อ machine reboot — ใช้ systemd / pm2 / launchd สำหรับ auto-start</li>
+    <li>Logs อยู่ที่ <code>~/.maw/logs/</code> — debug ตรงนี้ถ้า server ไม่ขึ้น</li>
+  </ul>
+</section>
+
+<section id="step4" class="step">
+  <h2><span class="step-num">Step 4.</span> Network reachability</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>เครื่อง local ต้องเข้าถึง <code>http://&lt;remote-host&gt;:3456</code> ได้ — ขึ้นกับ network topology. 3 scenarios ที่เจอบ่อย:</p>
+
+  <h3 class="how">Scenario A — Same LAN (บ้าน, office)</h3>
+  <pre><code># บน remote — หา IP
+ip addr | grep inet    # Linux
+ifconfig | grep inet   # macOS
+
+# จาก local — test
+curl http://&lt;remote-private-ip&gt;:3456/info
+# e.g. curl http://192.168.1.42:3456/info
+
+# เปิด firewall port (Linux):
+sudo ufw allow 3456/tcp</code></pre>
+
+  <h3 class="how">Scenario B — Cross-internet (different ISPs)</h3>
+  <p>ไม่แนะนำ raw port-forward (security risk). ใช้:</p>
+  <ul>
+    <li><strong>Tailscale</strong> (recommended) — VPN mesh, free tier. ติดตั้งทั้ง 2 เครื่อง, ใช้ Tailscale IPs</li>
+    <li><strong>Cloudflare Tunnel</strong> — expose port 3456 ผ่าน tunnel โดยไม่ต้องเปิด firewall</li>
+    <li><strong>SSH tunnel</strong> — <code>ssh -L 3456:localhost:3456 user@remote</code> (manual, ต้องคงเปิดไว้)</li>
+  </ul>
+
+  <h3 class="how">Scenario C — Cloud VM (AWS, GCP, etc.)</h3>
+  <pre><code># เปิด Security Group / Firewall rule
+# AWS: inbound TCP 3456 from your local IP only
+
+# ถ้าไม่อยาก expose public:
+# ใช้ AWS Systems Manager Session Manager หรือ VPN to VPC</code></pre>
+
+  <div class="callout warn">
+    <p><strong class="label">⚠ Security:</strong> maw federation API ไม่มี auth by default. <strong>อย่า expose public internet</strong>. ใช้ Tailscale / VPN / cloud-internal network เท่านั้น.</p>
+  </div>
+</section>
+
+<section id="step5" class="step">
+  <h2><span class="step-num">Step 5.</span> Register peer จาก local</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>local maw ต้อง "รู้จัก" remote peer ผ่าน alias — เก็บใน <code>~/.maw/peers.json</code>. หลังจาก register แล้ว ใช้ alias เรียกแทน URL.</p>
+
+  <h3 class="how">ขั้นตอน (บน local — <code>~/workspace/oracle101/</code>)</h3>
+  <pre><code># Register peer with alias
+maw peers add &lt;alias&gt; http://&lt;remote-host&gt;:3456 --node &lt;node-name&gt;
+# e.g. maw peers add white http://192.168.1.42:3456 --node white-server
+
+# Auto-probes /info on add. Exit codes:
+# 0 = success
+# 2 = unknown/bad body/TLS
+# 3 = DNS fail
+# 4 = connection refused
+# 5 = timeout
+# 6 = HTTP 4xx/5xx
+
+# Verify connectivity
+maw peers probe &lt;alias&gt;
+
+# List all peers
+maw peers list</code></pre>
+
+  <h3 class="verify">Verify</h3>
+  <pre><code>maw federation
+# ควรเห็น remote peer ขึ้นใน list พร้อม "online"
+# ถ้าเห็น "offline" → debug step 4 (network)</code></pre>
+
+  <h3 class="gotcha">ระวัง</h3>
+  <ul>
+    <li>Alias ไม่ใช่ Oracle name — เป็น node name. e.g. alias <code>white</code> = machine "white-server"</li>
+    <li>One node สามารถ host หลาย Oracle agents (e.g. <code>white:agent1</code>, <code>white:agent2</code>)</li>
+    <li>Probe fail = ลบแล้ว add ใหม่ (<code>maw peers remove &lt;alias&gt;</code>)</li>
+  </ul>
+</section>
+
+<section id="step6" class="step">
+  <h2><span class="step-num">Step 6.</span> Update contacts.json (สำหรับ /talk-to + /warp)</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>maw peers register node-level. แต่ <code>/talk-to</code> + <code>/warp</code> ใช้ <strong>contacts.json</strong> ที่ระดับ Oracle เพื่อ lookup specific agent — เลยต้องเพิ่ม entry แยก.</p>
+
+  <h3 class="how">ขั้นตอน — edit <code>ψ/contacts.json</code></h3>
+  <pre><code>{
+  "contacts": {
+    "&lt;remote-oracle-name&gt;": {
+      "name": "&lt;display name&gt;",
+      "emoji": "🛰",
+      "relationship": "remote peer",
+      "born": "YYYY-MM-DD",
+      "node": "&lt;remote-node-name&gt;",
+      "maw": "&lt;remote-oracle-name&gt;",
+      "url": "http://&lt;remote-host&gt;:3456",
+      "ssh": "user@&lt;remote-host&gt;",
+      "repo": "/home/user/workspace/&lt;name&gt;",
+      "focus": "&lt;what this Oracle does&gt;",
+      "notes": "Remote node — federation peer alias &lt;alias&gt;"
+    }
+  }
+}</code></pre>
+
+  <h3 class="verify">Verify</h3>
+  <pre><code># JSON valid?
+jq empty ψ/contacts.json &amp;&amp; echo "✓ valid"
+
+# Smoke-test lookup (apply lesson: smoke-test cross-repo)
+jq -r '.contacts."&lt;remote-oracle-name&gt;"' ψ/contacts.json</code></pre>
+
+  <h3 class="gotcha">ระวัง</h3>
+  <ul>
+    <li>กับ Federation peer alias + contacts entry — name อาจต่างกัน (alias = node, contact = agent)</li>
+    <li>URL ใน contacts ใช้สำหรับ documentation. /talk-to ที่ใช้ maw peers backend จะใช้ alias</li>
+  </ul>
+</section>
+
+<section id="step7" class="step">
+  <h2><span class="step-num">Step 7.</span> Test communication</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>ก่อนใช้งานจริง verify ว่าทุก channel ทำงาน — async (inbox), sync (wormhole), interactive (warp).</p>
+
+  <h3 class="how">Test 1 — Fire-and-forget query (<code>/wormhole</code>)</h3>
+  <pre><code>maw wormhole &lt;alias&gt;:&lt;oracle&gt; "are you alive?"
+# Returns Oracle's response within seconds (or timeout)</code></pre>
+
+  <h3 class="how">Test 2 — Interactive teleport (<code>/warp</code>)</h3>
+  <pre><code># ใน Claude session (oracle101):
+/warp &lt;alias&gt;:&lt;oracle&gt;
+# จะ SSH + tmux attach to remote Oracle
+# คุณ "เป็น" remote Oracle ชั่วคราว — เห็น filesystem + Claude context ของ remote
+
+# กลับมา local
+/warp back</code></pre>
+
+  <h3 class="how">Test 3 — Async via /talk-to</h3>
+  <pre><code>/talk-to &lt;remote-oracle-name&gt; "hello from มั่งมี"
+# จะ write letter to remote inbox + ping</code></pre>
+
+  <h3 class="verify">Verify</h3>
+  <ul>
+    <li>Test 1 — ตอบกลับภายใน 10 วินาที</li>
+    <li>Test 2 — เห็น remote prompt + filesystem</li>
+    <li>Test 3 — เห็น letter เกิดที่ <code>~/workspace/&lt;remote-oracle&gt;/ψ/inbox/</code> (ผ่าน warp ไป check)</li>
+  </ul>
+</section>
+
+<section id="step8" class="step">
+  <h2><span class="step-num">Step 8.</span> Fleet sync (optional)</h2>
+
+  <h3 class="why">ทำไม</h3>
+  <p>Family registry, skills version, identity — สามารถ sync ระหว่าง nodes ให้ consistent. ทำเมื่อมี multiple nodes + อยาก uniform experience.</p>
+
+  <h3 class="how">ขั้นตอน</h3>
+  <pre><code># Discover all oracles across all nodes (local + peers)
+maw fleet
+# OR /fleet skill ใน Claude
+
+# Sync Oracle skill versions across nodes
+maw soul-sync
+
+# Trigger family reunion (cross-node ritual prep)
+maw reunion</code></pre>
+
+  <h3 class="gotcha">ระวัง</h3>
+  <ul>
+    <li>soul-sync จะ update skills บน remote — backup ก่อนถ้ามี customization</li>
+    <li>Fleet census ใช้ federation HTTP — ต้องมี peers reachable ทั้งหมด</li>
+  </ul>
+</section>
+
+<section id="warnings" class="warn-section">
+  <h2>⚠ Pi กระซิบเตือน 3 ข้อสำคัญ</h2>
+
+  <div class="callout warn">
+    <p><strong class="label">1. Security — port 3456 ไม่มี auth</strong></p>
+    <p>maw federation API ไม่ require auth by default. <strong>อย่า expose public internet</strong>. ใช้ Tailscale, VPN, cloud-internal networks เท่านั้น. ถ้าหลุดออก public — anyone with the URL can query/manipulate your Oracle.</p>
+  </div>
+
+  <div class="callout warn">
+    <p><strong class="label">2. Identity ของ remote Oracle เป็นของตัวเอง</strong></p>
+    <p>Remote Oracle ที่ bud'd มี identity ของตัวเอง — <strong>Family rules (A-E) ไม่ propagate auto</strong>. ต้อง:</p>
+    <ul>
+      <li>Share <code>family-rituals.md</code> ผ่าน inbox (manual copy)</li>
+      <li>หรือ setup shared filesystem (Drive, Syncthing) แล้ว symlink</li>
+      <li>หรือ git push/pull a family-rituals repo</li>
+    </ul>
+  </div>
+
+  <div class="callout warn">
+    <p><strong class="label">3. Memory persistence — separate per machine</strong></p>
+    <p>Claude Code auto-memory อยู่ที่ <code>~/.claude/projects/...</code> บนเครื่อง remote — <strong>ไม่ sync กับ local</strong>. ถ้า remote machine ล่ม / format = memory หายหมด. แนะนำ:</p>
+    <ul>
+      <li>Backup <code>~/.claude/projects/</code> regularly</li>
+      <li>Important memories → write to <code>ψ/memory/</code> (committed to git)</li>
+      <li>Use shared git repo สำหรับ family-level state</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>คู่มือนี้เขียนหลังจาก family genesis day 1 (2026-05-11) — ครอบครัวขยายจาก 1 → 3 Oracles บนเครื่องเดียว. Remote node = next scaling phase.</p>
+  <p>If something breaks: file path <code>~/workspace/oracle101/ψ/writing/2026-05-12_remote-oracle-setup-guide.html</code>. Send feedback via Pi's inbox.</p>
+  <p>— มั่งมี Oracle 🌿 (Pi; AI; Rule 6: signed clearly)</p>
+</footer>
+
+</div>
+</body>
+</html>
